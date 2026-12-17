@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salles libres Perrault</title>
+<meta name="claude:search" content="Outil pour trouver les salles de cours libres du bâtiment Perrault à une date et une heure données, à partir des emplois du temps ADE de l'année. On choisit le jour, l'heure et une durée minimale, et la page liste les salles libres avec l'heure jusqu'à laquelle elles restent libres, puis les salles occupées avec le cours en cours. Style étiquette de pharmacie, blocs vert et rose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eaf5ef);--em:#00a86b;--pk:light-dark(#ffd6e0,#4a2430);--mut:light-dark(#555,#9fb5aa);--line:light-dark(#e2e2e2,#1d3a2d);--card:light-dark(#f4fbf7,#0a2419)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--em);color:#fff;padding:28px 16px 24px}
+.wrap{max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,6vw,52px)}
+.top p{margin:6px 0 0;opacity:.92}
+.ctl{background:var(--pk);padding:16px}
+.ctl .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl label{display:flex;flex-direction:column;font-size:14px;font-weight:600;gap:4px}
+.ctl input,.ctl select{height:44px;border:2px solid var(--ink);border-radius:6px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.ctl .chk{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.ctl .chk input{width:22px;height:22px}
+.ctl button{height:44px;padding:0 18px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+</style>
+<header class="top"><div class="wrap">
+<h1 id="big">Chargement des emplois du temps…</h1>
+<p id="sub">Bâtiment Perrault, ESIEE Paris</p>
+</div></header>
+<section class="ctl"><div class="wrap">
+<label>Jour<select id="d"></select></label>
+<label>Heure<select id="t"></select></label>
+<label>Libre au moins<select id="dur"><option value="0">peu importe</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option></select></label>
+<label>Épi<select id="epi"><option value="">tous</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option value="x">autres (3 chiffres)</option></select></label>
+<label>Étage<select id="et"><option value="">tous</option><option value="0">RDC</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>Salle<input type="search" id="fl" placeholder="ex. 22" inputmode="numeric"></label>
+<label class="chk"><input type="checkbox" id="lab" checked> Masquer les labos (4e étage)</label>
+<button id="now" type="button">Maintenant</button>
+<button id="tom" type="button">Demain 8h</button>
+</div></section>
+
+<style>
+main{padding:24px 16px 48px}
+main h2{font-size:24px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:32px}
+.room{border:2px solid var(--em);border-radius:8px;padding:10px 12px;background:var(--card);cursor:pointer;text-align:left;color:var(--ink)}
+.room b{display:block;font-size:22px;font-weight:800}
+.room span{font-size:14px;color:var(--mut)}
+.room.busy{border-color:var(--line);background:transparent}
+.room.busy b{color:var(--mut)}
+.room.sel{outline:3px solid var(--ink)}
+.empty{color:var(--mut);margin-bottom:32px}
+.day{border-top:2px solid var(--ink);padding-top:16px;margin-bottom:32px}
+.tl{position:relative;height:56px;background:var(--card);border-radius:6px;margin:10px 0 4px}
+.tl i{position:absolute;top:0;bottom:0;background:var(--pk);border-left:2px solid var(--ink);font-style:normal;font-size:12px;padding:2px 4px;overflow:hidden;white-space:nowrap}
+.tl .nowl{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--em)}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.list{margin:10px 0 0;padding:0;list-style:none}
+.list li{padding:6px 0;border-bottom:1px solid var(--line)}
+.note{font-size:14px;color:var(--mut)}
+</style>
+<main><div class="wrap">
+<h2 id="hfree">Salles libres</h2>
+<div class="grid" id="free"></div>
+<div class="day" id="day" hidden></div>
+<h2 id="hbusy">Salles occupées</h2>
+<div class="grid" id="busy"></div>
+<p class="note" id="note">Salles en 7000 exclues (inaccessibles). Le 4e étage de chaque épi est considéré comme labos, à vérifier. Données : export ADE Université Gustave Eiffel, rafraîchi automatiquement toutes les 30 min. « Libre » veut dire sans cours prévu dans ADE ; une salle peut être utilisée sans réservation.</p>
+</div></main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+'h'+String(m%60).padStart(2,'0');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())};
+const nowT=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+const DAY_END=20*60;
+const EXCLUS=r=>r.startsWith('7'); // épi 7 : inaccessible pour travailler
+const epiOf=r=>/^\d{4}/.test(r)?r[0]:'x';
+const etOf=r=>/^\d{4}/.test(r)?r[1]:'';
+const fmtD=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+let D=null,sel=null;
+
+function pickDay(want){const o=[...$('d').options].map(x=>x.value);return o.find(v=>v>=want)||o[o.length-1]}
+function setNow(){const n=new Date();$('d').value=pickDay(today());const m=Math.max(7*60,Math.min(21*60+45,Math.floor((n.getHours()*60+n.getMinutes())/15)*15));$('t').value=hm(m);render()}
+function setTom(){$('d').value=pickDay(addDays(today(),1));$('t').value=hm(8*60);render()}
+
+function slots(date){
+  const a=D.days[date]||[],by=D.rooms.map(()=>[]);
+  for(let i=0;i<a.length;i+=4)by[a[i]].push([a[i+1],a[i+2],a[i+3]]);
+  by.forEach(l=>l.sort((x,y)=>x[0]-y[0]));
+  return by;
+}
+
+function render(){
+  if(!D)return;
+  const date=$('d').value,t=$('t').value;if(!date||!t)return;
+  const m=+t.slice(0,2)*60+ +t.slice(3,5),dur=+$('dur').value,fl=$('fl').value.trim(),ep=$('epi').value,et=$('et').value,lab=$('lab').checked;
+  const by=slots(date),free=[],busy=[];
+  D.rooms.forEach((r,i)=>{
+    if(EXCLUS(r))return;if(fl&&!r.startsWith(fl))return;if(ep&&epiOf(r)!==ep)return;if(et&&etOf(r)!==et)return;if(lab&&etOf(r)==='4')return;
+    const l=by[i],cur=l.find(s=>s[0]<=m&&m<s[1]);
+    if(cur){busy.push({r,i,until:cur[1],c:D.courses[cur[2]]});return}
+    const nx=l.find(s=>s[0]>m),until=nx?nx[0]:null;
+    const span=(until??Math.max(DAY_END,m+dur))-m;
+    if(span>=dur)free.push({r,i,until});
+  });
+  free.sort((a,b)=>(b.until??1e9)-(a.until??1e9)||a.r.localeCompare(b.r,undefined,{numeric:true}));
+  busy.sort((a,b)=>a.until-b.until);
+  const dt=new Date(date+'T12:00');
+  const jour=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('big').textContent=free.length+' salle'+(free.length>1?'s':'')+' libre'+(free.length>1?'s':'')+' à '+hm(m);
+  $('sub').textContent='Bâtiment Perrault · '+jour+' · ADE mis à jour le '+D.maj;
+  $('hfree').textContent='Salles libres ('+free.length+')';
+  $('hbusy').textContent='Salles occupées ('+busy.length+')';
+  $('free').innerHTML=free.length?free.map(f=>`<button class="room${sel===f.i?' sel':''}" data-i="${f.i}"><b>${esc(f.r)}</b><span>${f.until?'libre jusqu’à '+hm(f.until):'libre jusqu’au soir'}</span></button>`).join(''):'<p class="empty">Aucune salle libre avec ces critères.</p>';
+  $('busy').innerHTML=busy.map(b=>`<button class="room busy${sel===b.i?' sel':''}" data-i="${b.i}"><b>${esc(b.r)}</b><span>jusqu’à ${hm(b.until)} · ${esc(b.c)}</span></button>`).join('');
+  renderDay(by,m,jour);
+}
+
+function renderDay(by,m,jour){
+  const box=$('day');
+  if(sel===null){box.hidden=true;return}
+  const l=by[sel],S=8*60,E=20*60,w=x=>Math.max(0,Math.min(100,(x-S)/(E-S)*100));
+  box.hidden=false;
+  box.innerHTML=`<h2>Salle ${esc(D.rooms[sel])}, ${esc(jour)}</h2>
+  <div class="tl">${l.map(s=>`<i style="left:${w(s[0])}%;width:${w(s[1])-w(s[0])}%" title="${esc(hm(s[0])+'–'+hm(s[1])+' '+D.courses[s[2]])}">${esc(D.courses[s[2]])}</i>`).join('')}<span class="nowl" style="left:${w(m)}%"></span></div>
+  <div class="ax"><span>8h</span><span>11h</span><span>14h</span><span>17h</span><span>20h</span></div>
+  <ul class="list">${l.length?l.map(s=>`<li><b>${hm(s[0])} – ${hm(s[1])}</b> · ${esc(D.courses[s[2]])}</li>`).join(''):'<li>Aucun cours ce jour-là.</li>'}</ul>`;
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('.room');if(!b)return;const i=+b.dataset.i;sel=sel===i?null:i;render();if(sel!==null)$('day').scrollIntoView({behavior:'smooth',block:'start'})});
+['d','t','dur','fl','epi','et','lab'].forEach(id=>{$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+$('tom').addEventListener('click',setTom);
+$('now').addEventListener('click',setNow);
+
+fetch('data.json').then(r=>r.json()).then(j=>{
+  D=j;
+  $('d').innerHTML=Object.keys(D.days).sort().map(k=>`<option value="${k}">${esc(fmtD(k))}</option>`).join('');
+  let h='';for(let x=7*60;x<22*60;x+=15)h+=`<option value="${hm(x)}">${hm(x)}</option>`;$('t').innerHTML=h;
+  setNow();
+}).catch(()=>{$('big').textContent='Impossible de charger les données.'});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
