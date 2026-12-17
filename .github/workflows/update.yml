@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Télécharger ADE et reconstruire data.json
-        run: python scripts/build_data.py
+        run: python build_data.py
       - name: Enregistrer si quelque chose a changé
         run: |
           git config user.name "salles-libres-bot"
