@@ -74,6 +74,11 @@ main h2{font-size:24px;margin:0 0 12px}
 .list{margin:10px 0 0;padding:0;list-style:none}
 .list li{padding:6px 0;border-bottom:1px solid var(--line)}
 .note{font-size:14px;color:var(--mut)}
+.avis{background:var(--pk);border-radius:10px;padding:18px 20px;margin:8px 0 24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.avis h2{font-size:22px;margin:0 0 4px}
+.avis p{margin:0}
+.avis a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+
 </style>
 <main><div class="wrap">
 <h2 id="hfree">Salles libres</h2>
@@ -81,6 +86,7 @@ main h2{font-size:24px;margin:0 0 12px}
 <div class="day" id="day" hidden></div>
 <h2 id="hbusy">Salles occupées</h2>
 <div class="grid" id="busy"></div>
+<section class="avis"><div><h2>Un avis ? Une salle mal indiquée ?</h2><p>30 secondes pour améliorer l’appli.</p></div><a href="https://docs.google.com/forms/d/e/1FAIpQLSfMvBXZgMbOUSIzDNQ4cZsY_w_C8NcDicFiK30FT3pbP1iaKQ/viewform" target="_blank" rel="noopener">Donner mon avis</a></section>
 <p class="note" id="note">Salles en 7000 exclues (inaccessibles). Le 4e étage de chaque épi est considéré comme labos, à vérifier. Données : export ADE Université Gustave Eiffel, rafraîchi automatiquement toutes les 30 min. « Libre » veut dire sans cours prévu dans ADE ; une salle peut être utilisée sans réservation.</p>
 </div></main>
 
